@@ -1,5 +1,6 @@
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { getPresenterRedirectUrl } from "../../../src/services/presenterRedirectService";
+import { ACSP01_SOLE_FORM_TYPE } from "../../../src/common/__utils/constants";
 
 // Matches CHS_JWT_SECRET and CHS_URL in test/src/setup.ts
 const SECRET = "test-chs-jwt-secret";
@@ -15,7 +16,7 @@ describe("presenterRedirectService", () => {
             expect(url.startsWith(PRESENTER_URL_PREFIX)).toBe(true);
             const decoded = jwt.verify(getTokenFromUrl(url), SECRET) as JwtPayload;
             expect(decoded).toEqual(expect.objectContaining({
-                form_type: "ACSP01",
+                form_type: ACSP01_SOLE_FORM_TYPE,
                 transaction_id: "11111",
                 return_url: CHS_URL + "/next-page?lang=en",
                 back_url: CHS_URL + "/current-page?lang=en",
