@@ -7,7 +7,7 @@ import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp/types"
 import { sessionMiddleware } from "../../../../src/middleware/session_middleware";
 import { getSessionRequestWithPermission } from "../../../mocks/session.mock";
 import { Request, Response, NextFunction } from "express";
-import { SUBMISSION_ID, USER_DATA } from "../../../../src/common/__utils/constants";
+import { ACSP01_SOLE_FORM_TYPE, SUBMISSION_ID, USER_DATA } from "../../../../src/common/__utils/constants";
 import { getSavedApplication, postTransaction } from "../../../../src/services/transactions/transaction_service";
 import { validTransaction, transactionId } from "../../../mocks/transaction_mock";
 import Resource from "@companieshouse/api-sdk-node/dist/services/resource";
@@ -275,7 +275,7 @@ describe("POST " + TYPE_OF_BUSINESS + " with FEATURE_FLAG_PRESENTERS_230926 enab
         expect(res.status).toBe(302);
         expect(res.header.location.startsWith(presenterUrlPrefix(transactionId))).toBe(true);
         expect(decodeTokenFromLocation(res.header.location)).toEqual(expect.objectContaining({
-            form_type: "ACSP01",
+            form_type: ACSP01_SOLE_FORM_TYPE,
             transaction_id: transactionId,
             return_url: CHS_URL + BASE_URL + nextPage + "?lang=en",
             back_url: CHS_URL + BASE_URL + TYPE_OF_BUSINESS + "?lang=en",
