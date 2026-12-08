@@ -5,7 +5,7 @@ import { getSessionRequestWithPermission } from "../../mocks/session.mock";
 import { createRequest, MockRequest } from "node-mocks-http";
 import { APPLICATION_ID, RESUME_APPLICATION_ID, SUBMISSION_ID, USER_DATA } from "../../../src/common/__utils/constants";
 import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp";
-import { deleteAcspApplication, postAcspRegistration, putAcspRegistration } from "../../../src/services/acspRegistrationService";
+import { deleteAcspApplication, getAcspRegistration, postAcspRegistration, putAcspRegistration } from "../../../src/services/acspRegistrationService";
 import { postTransaction } from "../../../src/services/transactions/transaction_service";
 import { validTransaction, transactionId } from "../../mocks/transaction_mock";
 import { HttpResponse } from "@companieshouse/api-sdk-node/dist/http";
@@ -18,6 +18,7 @@ const service = new AcspDataService();
 const mockPutAcspRegistration = putAcspRegistration as jest.Mock;
 const mockPostAcspRegistration = postAcspRegistration as jest.Mock;
 const mockDeleteAcspApplication = deleteAcspApplication as jest.Mock;
+const mockGetAcspRegistration = getAcspRegistration as jest.Mock;
 const mockPostTransaction = postTransaction as jest.Mock;
 
 const mockAcspData: AcspData = {
@@ -48,6 +49,37 @@ describe("AcspDataService tests", () => {
         });
         const session = getSessionRequestWithPermission();
         req.session = session;
+    });
+
+    describe("getAcspData tests", () => {
+        it("should return the session data without calling the API when it is present", async () => {
+            const session: Session = req.session as any as Session;
+            session.setExtraData(USER_DATA, mockAcspData);
+            session.setExtraData(SUBMISSION_ID, transactionId);
+            session.setExtraData(APPLICATION_ID, "1234");
+            expect(await service.getAcspData(session)).toEqual(mockAcspData);
+            expect(mockGetAcspRegistration).not.toHaveBeenCalled();
+        });
+
+        it("should load the saved application into the session when the session data is missing", async () => {
+            const session: Session = req.session as any as Session;
+            session.setExtraData(SUBMISSION_ID, transactionId);
+            session.setExtraData(APPLICATION_ID, "1234");
+            mockGetAcspRegistration.mockResolvedValueOnce(mockAcspData);
+            expect(await service.getAcspData(session)).toEqual(mockAcspData);
+            expect(mockGetAcspRegistration).toHaveBeenCalledWith(session, transactionId, "1234");
+            expect(session.getExtraData(USER_DATA)).toEqual(mockAcspData);
+        });
+
+        it.each([
+            ["transaction", APPLICATION_ID],
+            ["application", SUBMISSION_ID]
+        ])("should return undefined without calling the API when there is no %s id", async (_, presentKey) => {
+            const session: Session = req.session as any as Session;
+            session.setExtraData(presentKey, "1234");
+            expect(await service.getAcspData(session)).toBeUndefined();
+            expect(mockGetAcspRegistration).not.toHaveBeenCalled();
+        });
     });
 
     describe("saveAcspData tests", () => {

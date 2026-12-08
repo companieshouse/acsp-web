@@ -7,7 +7,7 @@ import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp/types"
 import { sessionMiddleware } from "../../../../src/middleware/session_middleware";
 import { getSessionRequestWithPermission } from "../../../mocks/session.mock";
 import { Request, Response, NextFunction } from "express";
-import { ACSP01_SOLE_FORM_TYPE, SUBMISSION_ID, USER_DATA } from "../../../../src/common/__utils/constants";
+import { ACSP01_FIRM_FORM_TYPE, ACSP01_SOLE_FORM_TYPE, APPLICATION_ID, SUBMISSION_ID, USER_DATA } from "../../../../src/common/__utils/constants";
 import { getSavedApplication, postTransaction } from "../../../../src/services/transactions/transaction_service";
 import { validTransaction, transactionId } from "../../../mocks/transaction_mock";
 import Resource from "@companieshouse/api-sdk-node/dist/services/resource";
@@ -262,12 +262,12 @@ describe("POST " + TYPE_OF_BUSINESS + " with FEATURE_FLAG_PRESENTERS_230926 enab
     });
 
     it.each([
-        ["LC", LIMITED_WHAT_IS_THE_COMPANY_NUMBER],
-        ["LLP", LIMITED_WHAT_IS_THE_COMPANY_NUMBER],
-        ["PARTNERSHIP", UNINCORPORATED_NAME_REGISTERED_WITH_AML],
-        ["LP", UNINCORPORATED_NAME_REGISTERED_WITH_AML],
-        ["SOLE_TRADER", SOLE_TRADER_WHAT_IS_YOUR_ROLE]
-    ])("should redirect to transactions web with a signed token when a new %s application is created", async (selectedOption, nextPage) => {
+        ["LC", LIMITED_WHAT_IS_THE_COMPANY_NUMBER, ACSP01_FIRM_FORM_TYPE],
+        ["LLP", LIMITED_WHAT_IS_THE_COMPANY_NUMBER, ACSP01_FIRM_FORM_TYPE],
+        ["PARTNERSHIP", UNINCORPORATED_NAME_REGISTERED_WITH_AML, ACSP01_FIRM_FORM_TYPE],
+        ["LP", UNINCORPORATED_NAME_REGISTERED_WITH_AML, ACSP01_FIRM_FORM_TYPE],
+        ["SOLE_TRADER", SOLE_TRADER_WHAT_IS_YOUR_ROLE, ACSP01_SOLE_FORM_TYPE]
+    ])("should redirect to transactions web with a signed token when a new %s application is created", async (selectedOption, nextPage, formType) => {
         createMockSessionMiddlewareNullUserData();
         mockPostTransaction.mockResolvedValueOnce(validTransaction);
         mockPostAcspRegistration.mockResolvedValueOnce(acspData);
@@ -275,7 +275,7 @@ describe("POST " + TYPE_OF_BUSINESS + " with FEATURE_FLAG_PRESENTERS_230926 enab
         expect(res.status).toBe(302);
         expect(res.header.location.startsWith(presenterUrlPrefix(transactionId))).toBe(true);
         expect(decodeTokenFromLocation(res.header.location)).toEqual(expect.objectContaining({
-            form_type: ACSP01_SOLE_FORM_TYPE,
+            form_type: formType,
             transaction_id: transactionId,
             return_url: CHS_URL + BASE_URL + nextPage + "?lang=en",
             back_url: CHS_URL + BASE_URL + TYPE_OF_BUSINESS + "?lang=en",
@@ -319,6 +319,21 @@ describe("POST " + TYPE_OF_BUSINESS + " with FEATURE_FLAG_PRESENTERS_230926 enab
         }));
     });
 
+    it("should update the existing application when the page is resubmitted without session data", async () => {
+        createMockSessionMiddlewareWithoutUserData();
+        mockGetAcspRegistration.mockResolvedValueOnce({ typeOfBusiness: "SOLE_TRADER" });
+        mockPutAcspRegistration.mockResolvedValueOnce(acspData);
+        const res = await router.post(BASE_URL + TYPE_OF_BUSINESS).send({ typeOfBusinessRadio: "SOLE_TRADER" });
+        expect(res.status).toBe(302);
+        expect(mockGetAcspRegistration).toHaveBeenCalledWith(expect.anything(), "transactionID", "applicationID");
+        expect(mockPutAcspRegistration).toHaveBeenCalledTimes(1);
+        expect(mockPostAcspRegistration).not.toHaveBeenCalled();
+        expect(decodeTokenFromLocation(res.header.location)).toEqual(expect.objectContaining({
+            form_type: ACSP01_SOLE_FORM_TYPE,
+            transaction_id: "transactionID"
+        }));
+    });
+
     it("should redirect to the other type of business page when OTHER is selected", async () => {
         createMockSessionMiddlewareNullUserData();
         const res = await router.post(BASE_URL + TYPE_OF_BUSINESS).send({ typeOfBusinessRadio: "OTHER" });
@@ -354,6 +369,17 @@ function createMockSessionMiddlewareNotNullUserData () {
     const session = getSessionRequestWithPermission();
     session.setExtraData(USER_DATA, { typeOfBusiness: "LC" });
     session.setExtraData(SUBMISSION_ID, "transactionID");
+    customMockSessionMiddleware.mockImplementation((req: Request, res: Response, next: NextFunction) => {
+        req.session = session;
+        next();
+    });
+}
+
+function createMockSessionMiddlewareWithoutUserData () {
+    customMockSessionMiddleware = sessionMiddleware as jest.Mock;
+    const session = getSessionRequestWithPermission();
+    session.setExtraData(SUBMISSION_ID, "transactionID");
+    session.setExtraData(APPLICATION_ID, "applicationID");
     customMockSessionMiddleware.mockImplementation((req: Request, res: Response, next: NextFunction) => {
         req.session = session;
         next();

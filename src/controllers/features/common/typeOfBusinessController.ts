@@ -10,7 +10,6 @@ import { Session } from "@companieshouse/node-session-handler";
 import { saveDataInSession } from "../../../common/__utils/sessionHelper";
 import { PIWIK_REGISTRATION_LC_ID, PIWIK_REGISTRATION_LLP_ID, PIWIK_REGISTRATION_LP_ID, PIWIK_REGISTRATION_PARTNERSHIP_ID, PIWIK_REGISTRATION_SOLE_TRADER_ID, FEATURE_FLAG_PRESENTERS_230926 } from "../../../utils/properties";
 import { getAcspRegistration } from "../../../services/acspRegistrationService";
-import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp";
 import { AcspDataService } from "../../../services/acspDataService";
 import { getPreviousPageUrl } from "../../../services/url";
 import { getSavedApplication } from "../../../services/transactions/transaction_service";
@@ -93,7 +92,6 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
     const selectedOption = req.body.typeOfBusinessRadio;
     const previousPage: string = addLangToUrl(BASE_URL, lang);
     const session: Session = req.session as any as Session;
-    const acspData: AcspData = session?.getExtraData(USER_DATA)!;
     try {
         if (!errorList.isEmpty()) {
             const pageProperties = getPageProperties(formatValidationError(errorList.array(), lang));
@@ -111,6 +109,7 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
         } else if (selectedOption !== "OTHER") {
 
             const acspDataService = new AcspDataService();
+            const acspData = await acspDataService.getAcspData(session);
 
             if (acspData != null && acspData.typeOfBusiness !== selectedOption) {
                 await acspDataService.createNewApplication(session, selectedOption);
@@ -123,7 +122,7 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
                 if (isActiveFeature(FEATURE_FLAG_PRESENTERS_230926)) {
                     const transactionId: string = session.getExtraData(SUBMISSION_ID)!;
                     logger.info("Redirecting to transactions web for presenter details, transaction ID: " + transactionId);
-                    res.redirect(getPresenterRedirectUrl(transactionId, nextPageUrl, currentUrl, lang));
+                    res.redirect(getPresenterRedirectUrl(transactionId, selectedOption, nextPageUrl, currentUrl, lang));
                 } else {
                     res.redirect(addLangToUrl(nextPageUrl, lang));
                 }
