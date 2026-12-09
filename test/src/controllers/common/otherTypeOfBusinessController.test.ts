@@ -6,7 +6,7 @@ import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp/types"
 
 import { BASE_URL, OTHER_TYPE_OF_BUSINESS, UNINCORPORATED_NAME_REGISTERED_WITH_AML, LIMITED_WHAT_IS_THE_COMPANY_NUMBER } from "../../../../src/types/pageURL";
 import { sessionMiddleware } from "../../../../src/middleware/session_middleware";
-import { ACSP01_SOLE_FORM_TYPE, SUBMISSION_ID, TYPE_OF_BUSINESS_SELECTED, USER_DATA } from "../../../../src/common/__utils/constants";
+import { ACSP01_FIRM_FORM_TYPE, SUBMISSION_ID, TYPE_OF_BUSINESS_SELECTED, USER_DATA } from "../../../../src/common/__utils/constants";
 import { getSessionRequestWithPermission } from "../../../mocks/session.mock";
 import { Request, Response, NextFunction } from "express";
 import { getSavedApplication, postTransaction } from "../../../../src/services/transactions/transaction_service";
@@ -210,7 +210,7 @@ describe("POST " + OTHER_TYPE_OF_BUSINESS + " with FEATURE_FLAG_PRESENTERS_23092
         expect(res.status).toBe(302);
         expect(res.header.location.startsWith(presenterUrlPrefix(transactionId))).toBe(true);
         expect(decodeTokenFromLocation(res.header.location)).toEqual(expect.objectContaining({
-            form_type: ACSP01_SOLE_FORM_TYPE,
+            form_type: ACSP01_FIRM_FORM_TYPE,
             transaction_id: transactionId,
             return_url: CHS_URL + BASE_URL + nextPage + "?lang=en",
             back_url: CHS_URL + BASE_URL + OTHER_TYPE_OF_BUSINESS + "?lang=en",

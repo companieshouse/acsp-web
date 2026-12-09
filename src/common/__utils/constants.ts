@@ -22,6 +22,7 @@ export const IN_PROGRESS: string = "in progress";
 export const APPLICATION_ID: string = "application id";
 export const RESUME_APPLICATION_ID: string = "resume application id";
 export const ACSP01_SOLE_FORM_TYPE: string = "ACSP01-Sole";
+export const ACSP01_FIRM_FORM_TYPE: string = "ACSP01-Firm";
 export const headers = {
     PAYMENT_REQUIRED: "x-payment-required"
 };

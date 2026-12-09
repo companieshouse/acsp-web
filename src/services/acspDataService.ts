@@ -1,12 +1,26 @@
 import { AcspData, AcspDataDto } from "@companieshouse/api-sdk-node/dist/services/acsp";
 import { Session } from "@companieshouse/node-session-handler";
 import { APPLICATION_ID, RESUME_APPLICATION_ID, SUBMISSION_ID, USER_DATA } from "../common/__utils/constants";
-import { deleteAcspApplication, postAcspRegistration, putAcspRegistration } from "./acspRegistrationService";
+import { deleteAcspApplication, getAcspRegistration, postAcspRegistration, putAcspRegistration } from "./acspRegistrationService";
 import logger from "../utils/logger";
 import { TypeOfBusinessService } from "./typeOfBusinessService";
 
 export class AcspDataService {
-    async saveAcspData (session: Session, acspData: AcspData, selectedOption?: string): Promise<void> {
+    async getAcspData (session: Session): Promise<AcspData | undefined> {
+        const acspData: AcspData | undefined = session?.getExtraData(USER_DATA);
+        const transactionId = session?.getExtraData(SUBMISSION_ID);
+        const applicationId = session?.getExtraData(APPLICATION_ID);
+        if (acspData || typeof transactionId !== "string" || typeof applicationId !== "string") {
+            return acspData;
+        }
+        // The page can be restored from the browser back/forward cache (e.g. returning from transactions web),
+        // in which case the GET that loads the saved application into the session has not run
+        const savedAcspData = await getAcspRegistration(session, transactionId, applicationId);
+        session.setExtraData(USER_DATA, savedAcspData);
+        return savedAcspData;
+    }
+
+    async saveAcspData (session: Session, acspData: AcspData | undefined, selectedOption?: string): Promise<void> {
         try {
             // create transaction record if one does not already exist
             const existingTransactionId = session?.getExtraData(SUBMISSION_ID);

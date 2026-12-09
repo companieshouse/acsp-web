@@ -1,4 +1,3 @@
-import { AcspData } from "@companieshouse/api-sdk-node/dist/services/acsp";
 import { Session } from "@companieshouse/node-session-handler";
 import { NextFunction, Request, Response } from "express";
 import { validationResult } from "express-validator";
@@ -66,7 +65,6 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
     const selectedOption = req.body.otherTypeOfBusinessRadio;
     const currentUrl = BASE_URL + OTHER_TYPE_OF_BUSINESS;
     const session: Session = req.session as any as Session;
-    const acspData: AcspData = session?.getExtraData(USER_DATA)!;
     try {
         if (!errorList.isEmpty()) {
             const pageProperties = getPageProperties(formatValidationError(errorList.array(), lang));
@@ -81,6 +79,7 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
             });
         } else {
             const acspDataService = new AcspDataService();
+            const acspData = await acspDataService.getAcspData(session);
 
             if (acspData != null && acspData.typeOfBusiness !== selectedOption) {
                 await acspDataService.createNewApplication(session, selectedOption);
@@ -99,7 +98,7 @@ export const post = async (req: Request, res: Response, next: NextFunction) => {
             if (isActiveFeature(FEATURE_FLAG_PRESENTERS_230926)) {
                 const transactionId: string = session.getExtraData(SUBMISSION_ID)!;
                 logger.info("Redirecting to transactions web for presenter details, transaction ID: " + transactionId);
-                res.redirect(getPresenterRedirectUrl(transactionId, nextPageUrl, currentUrl, lang));
+                res.redirect(getPresenterRedirectUrl(transactionId, selectedOption, nextPageUrl, currentUrl, lang));
             } else {
                 res.redirect(addLangToUrl(nextPageUrl, lang));
             }
